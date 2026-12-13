@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11111d">
+<title>Macro Village • Arcade</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lime:#c6fb89;--muted:#aaaabd;--line:#30303f}
+body{margin:0;background:#11111d;color:#faf9ff;font:16px system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer;border:0;background:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:650;touch-action:manipulation}
+button:hover,select:hover{color:var(--lime)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+[hidden]{display:none!important}
+main{width:min(1340px,92%);margin:auto;padding-bottom:60px}
+header,nav,.tags,.toolbar,.row,.brand,label{display:flex;align-items:center;gap:12px}
+header{min-height:86px;gap:clamp(18px,4vw,64px)}
+.brand{font-weight:830;letter-spacing:-1px;font-size:23px;white-space:nowrap}
+.brand svg{width:40px;height:34px;stroke:none}
+nav button{padding:12px;color:var(--muted);font-size:15px}
+nav button[aria-pressed=true]{color:var(--lime)}
+label{margin-left:auto;width:min(310px,30%);background:#21212f;border:1px solid var(--line);color:var(--muted);padding:0 15px;border-radius:13px}
+input{border:0;background:none;min-width:0;width:100%;height:44px;color:white}
+input::placeholder{color:var(--muted)}
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;background:#312668;padding:clamp(24px,3vw,44px)}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-2}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#211943 1%,#251d50db 23%,transparent 64%);z-index:-1}
+.eyebrow{display:flex;align-items:center;gap:10px;font:bold 12px monospace;text-transform:uppercase;letter-spacing:2px;color:#e7dafe}
+.eyebrow:before{content:"";height:8px;width:8px;background:var(--lime);box-shadow:3px 3px #68835c}
+h1{font-size:clamp(38px,4.8vw,70px);letter-spacing:-.062em;line-height:1.08;margin:9px 0 24px;font-weight:850}
+.primary{background:var(--lime);color:#192217;border-radius:11px;padding:13px 20px;box-shadow:0 3px 0 #789b55;font-size:15px}
+.primary:hover{color:#101908;background:#deffb8}
+.primary:active{transform:translateY(2px);box-shadow:none}
+.row{justify-content:space-between;margin:30px 0 18px}
+h2{font-size:24px;letter-spacing:-.8px;margin:0}
+#count{font:600 14px system-ui;color:var(--muted);margin-left:10px}
+select,.tags button,.toolbar button{font-size:14px;border-radius:10px;padding:10px 15px;background:#21212f;border:1px solid var(--line)}
+select{padding-right:9px}
+.tags{gap:8px;overflow:auto;scrollbar-width:none;padding:4px;margin:-4px -4px 18px}
+.tags button{border-radius:24px;color:#cbcbdb;white-space:nowrap}
+.tags button:hover{border-color:#86869a}
+.tags button[aria-pressed=true]{background:#f3efff;color:#1f1e2a}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:26px 18px}
+article{position:relative;min-width:0}
+.tile{width:100%;display:block;text-align:left;padding:0;border-radius:16px;font-size:15px;letter-spacing:-.2px;line-height:1.3}
+.art{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:16px;aspect-ratio:1.12;background:linear-gradient(145deg,var(--tint),#292449);transition:transform .18s}
+.art:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,transparent 0 12px,#ffffff0b 12px 16px)}
+.art svg{width:38%;height:44%;opacity:.9;filter:drop-shadow(0 4px #15103355)}
+.art img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover}
+.tile:hover .art{transform:translateY(-3px)}
+.title{display:block;margin:10px 1px 0;overflow-wrap:anywhere}
+.fav{position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;background:#0c0d22b8;backdrop-filter:blur(8px)}
+.fav[aria-pressed=true] svg{fill:var(--lime);color:var(--lime)}
+#empty,#status{text-align:center;padding:48px 20px;color:#d9d7e6}
+#empty button{color:var(--lime);padding:12px}
+dialog{margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:none;padding:0;background:#080811;color:white}
+dialog[open]{display:flex;flex-direction:column}
+body:has(dialog[open]){overflow:hidden}
+.toolbar{background:#161623;padding:10px max(12px,env(safe-area-inset-left));gap:8px}
+#playing{margin:0 auto;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage{flex:1;min-height:0;display:grid;place-items:center}
+iframe{height:100%;width:100%;border:0;display:block}
+#status{max-width:470px}
+#status p{line-height:1.6}
+#spin{margin:auto;border:4px solid #444454;border-top-color:var(--lime);width:40px;height:40px;border-radius:50%;animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(max-width:900px){
+ header{flex-wrap:wrap;gap:8px;padding:18px 0}
+ label{width:100%;order:3}nav{margin-left:auto}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}
+}
+@media(max-width:620px){
+ header{justify-content:space-between;gap:14px}
+ nav{gap:4px;order:3;width:100%;justify-content:space-between}
+ nav button{padding:6px;font-size:14px;gap:6px}
+ label{order:2;width:46%;padding:0 10px;gap:6px}input{font-size:16px;height:40px}
+ .brand{font-size:18px;gap:6px}.brand svg{width:30px}
+ .hero{padding:22px 18px;border-radius:16px}
+ .hero:before{background:linear-gradient(90deg,#211943ea,transparent 95%)}
+ h1{font-size:35px;max-width:205px;margin:10px 0 20px;text-shadow:0 2px 8px #29144799}
+ .eyebrow{font-size:10px}.primary{font-size:14px;padding:11px 14px}
+ .toolbar button{padding:10px}.toolbar span{display:none}
+ .row{margin:22px 0 14px}h2{font-size:21px}
+ #grid{gap:20px 12px;grid-template-columns:repeat(auto-fill,minmax(min(43%,138px),1fr))}
+ .tile{font-size:14px}.fav{width:37px;height:37px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 20 16" aria-hidden="true"><path fill="#c6fb89" d="M3 2h5v1h4V2h5v2h2v5h1v5h-2v1h-3v-2h-2v-2H7v2H5v2H2v-1H0V9h1V4h2z"/><path fill="#16212b" d="M4 5h2v2h2v2H6v2H4V9H2V7h2zm8 3h2v2h-2zm3-3h2v2h-2z"/></svg>Macro Village</div>
+<nav aria-label="Library"></nav>
+<label><span id="magnify"></span><input type="search" aria-label="Search games" placeholder="Search games" autocomplete="off"></label>
+</header>
+<section class="hero"><canvas aria-hidden="true"></canvas><div class="eyebrow">Village arcade</div><h1>Pick a game.</h1><button class="primary" id="shuffle">Surprise me</button></section>
+<div class="row"><h2><span id="heading">All games</span><span id="count" aria-live="polite"></span></h2>
+<select aria-label="Sort games"><option>Featured</option><option>A–Z</option><option>Z–A</option></select></div>
+<div class="tags" aria-label="Categories"></div>
+<div id="grid"></div>
+<div hidden id="empty"><p></p><button>Show all games</button></div>
+<noscript>Enable JavaScript to browse and play games.</noscript>
+</main>
+<dialog aria-labelledby="playing">
+<div class="toolbar">
+<button id="back" aria-label="Back to games"><span>Back</span></button><strong id="playing"></strong>
+<button id="reset" aria-label="Restart game" title="Restart game"></button>
+<button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"></button>
+</div>
+<div id="stage"><div id="status" role="status"><div id="spin"></div><p></p><button id="retry" class="primary" hidden>Try again</button></div></div>
+</dialog>
+<script>
+'use strict';
+// Each entry keeps the filename inside its archive, display name, category and source path.
+const catalog = [
+  ["1-on-1-soccer.html","1-on-1 Soccer","Sports","baseball-garden2/bmr8.png"],
+  ["1-on-1-tennis.html","1-on-1 Tennis","Sports","baseball-garden2/a0wu.png"],
+  ["1.12.html","Minecraft 1.12","Sim","light-bulb-socks/j61r.png"],
+  ["1.12_WASM.html","Minecraft 1.12 WASM","Sim","recycle-snow/x61r.png"],
+  ["1.5.html","Minecraft 1.5","Sim","camping-sunset/U0R1.png"],
+  ["1.8.html","Minecraft 1.8","Sim","moon-skies-stars/sDc9.png"],
+  ["1.8_WASM.html","Minecraft 1.8 WASM","Sim","tomato-for-rain/x62r.png"],
+  ["10-minutes-till-dawn.html","10 Minutes Till Dawn","Arcade","bananagenius/RusJ.png"],
+  ["12-mini-battles.html","12 MiniBattles","Action","pepper-green4/KHnO.png"],
+  ["1v1.lol.html","1v1.LOL","Action","backpack-blue-sky/HK7g.png"],
+  ["2048-cupcakes.html","2048 Cupcakes","Puzzle","crown-snakes/KzM3.png"],
+  ["2048.html","2048","Puzzle","crown-snakes/0yoz.png"],
+  ["3D-flight-simulator.html","3D Flight Simulator","Sim","sea-creature-sponge2/KpuY.png"],
+  ["3d-free-kick.html","3D Free Kick","Sports","sunny-apples/jRd1.png"],
+  ["8-ball-classic.html","8 Ball Classic","Sports","sunny-apples/5S81.png"],
+  ["9007199254740992.html","9007199254740992","Puzzle","crown-snakes/NYkE.png"],
+  ["agar-io-lite.html","Agar.io Lite","Arcade","crown-snakes/zOb8.png"],
+  ["age-of-war-2.html","Age of War 2","Action","light-bulb-socks2/kfPv.png"],
+  ["age-of-war.html","Age of War","Action","camping-sunset/cxdU.png"],
+  ["ages-of-conflict.html","Ages of Conflict","Action","tomato-for-potato/Q4Xb.png"],
+  ["Alpha_1.2.6.html","Minecraft Alpha 1.2.6","Sim","baseball-garden2/nqxN.png"],
+  ["among-us.html","Among Us","Arcade","baseball-garden2/a5Zs.png"],
+  ["angry-birds-showdown.html","Angry Birds Showdown","Action","rock-stone-glass/yZnR.png"],
+  ["angry-birds-space.html","Angry Birds Space","Action","mountain-skateboard/ndEN.png"],
+  ["angry-birds.html","Angry Birds","Action","saturn-solar-nice/22kc.png"],
+  ["awesome-tanks-2.html","Awesome Tanks 2","Action","birds-ok9/PsD1.png"],
+  ["awesome-tanks.html","Awesome Tanks","Action","sunny-apples/YKNZ.png"],
+  ["backrooms.html","Backrooms","Horror","lemon-building/5ngi.png"],
+  ["bacon-may-die.html","Bacon May Die","Action","earth-spaceship/4BcA.png"],
+  ["bad-ice-cream-2.html","Bad Ice-Cream 2","Arcade","alien-planets/rjGr.png"],
+  ["bad-ice-cream-3.html","Bad Ice-Cream 3","Arcade","earth-spaceship/0W4T.png"],
+  ["bad-ice-cream.html","Bad Ice-Cream","Arcade","sunny-apples/JFba.png"],
+  ["bad-parenting.html","Bad Parenting","Horror","lemonstudywork2/OAuu.png"],
+  ["bad-piggies.html","Bad Piggies","Arcade","pepperpurple/Zsca.png"],
+  ["bad-time-simulator.html","Bad Time Simulator","Sim","alien-planets/iXW4.png"],
+  ["baldis-basics.html","Baldi's Basics","Arcade","sea-creature-sponge2/KyD8.png"],
+  ["bank-robbery-2.html","Bank Robbery 2","Action","cookies-donuts-ok2/eWHJ.png"],
+  ["bank-robbery-3.html","Bank Robbery 3","Action","cookies-donuts-ok/IAJH.png"],
+  ["baseball-bros.html","Baseball Bros","Sports","moon-skies-stars/I591.png"],
+  ["basket-bros.html","Basket Bros","Sports","baseball-garden2/MMm7.png"],
+  ["basket-random.html","Basket Random","Sports","alien-planets/fCun.png"],
+  ["basketball-legends.html","Basketball Legends","Sports","baseball-garden/vfdD.png"],
+  ["basketball-stars.html","Basketball Stars","Sports","birds-ok9/dgFU.png"],
+  ["Beta_1.3.html","Minecraft Beta 1.3","Sim","alien-planets/HqaM.png"],
+  ["big-ice-tower-tiny-square.html","Big Ice Tower Tiny Square","Arcade","alien-planets/J09H.png"],
+  ["big-neon-tower-tiny-square.html","Big Neon Tower Tiny Square","Arcade","earth-spaceship/ct1u.png"],
+  ["big-tower-tiny-square-2.html","Big Tower Tiny Square 2","Arcade","earth-spaceship/mIoU.png"],
+  ["big-tower-tiny-square.html","Big Tower Tiny Square","Arcade","alien-planets/fhp8.png"],
+  ["bit-planes.htm","Bit Planes","Arcade","crown-snakes/FP95.png"],
+  ["bitlife.html","BitLife","Sim","rock-stone-glass2/xu7W.png"],
+  ["blocky-snakes.html","Blocky Snakes","Arcade","tomato-for-rain/VY62.png"],
+  ["bloons-TD-2.html","Bloons TD 2","Action","baseball-garden2/e5QZ.png"],
+  ["bloons-TD-3.html","Bloons TD 3","Action","baseball-garden/cupJ.png"],
+  ["bloons-TD-4.html","Bloons TD 4","Action","camping-sunset/ID5n.png"],
+  ["bloons-TD-5.html","Bloons TD 5","Action","mountain-skateboard/NUJA.png"],
+  ["bloons-TD.html","Bloons TD","Action","baseball-garden2/TKBp.png"],
+  ["bloxorz.html","Bloxorz","Puzzle","pepperpurple/iNwU.png"],
+  ["blumgi-racers.html","Blumgi Racers","Driving","alien-planets/GLz8.png"],
+  ["blumgi-rocket.html","Blumgi Rocket","Arcade","alien-planets/BahU.png"],
+  ["bob-the-robber-2.html","Bob the Robber 2","Arcade","birds-ok9/X7ZU.png"],
+  ["bob-the-robber-5.html","Bob the Robber 5","Arcade","birds-ok9/75WY.png"],
+  ["bob-the-robber.html","Bob the Robber","Arcade","moon-skies-stars/hHmv.png"],
+  ["bouncy-motors.html","Bouncy Motors","Driving","bananagenius/4XZG.png"],
+  ["bow-masters.html","Bow Masters","Action","telephone-water/hx6D.png"],
+  ["boxel-rebound.html","Boxel Rebound","Arcade","crown-snakes/11ur.png"],
+  ["boxing-random.htm","Boxing Random","Sports","crown-snakes/bFj4.png"],
+  ["breaking-the-bank.html","Breaking the Bank","Arcade","camping-sunset/BXvJ.png"],
+  ["bubble-shooter.html","Bubble Shooter","Puzzle","earth-spaceship/LOYS.png"],
+  ["burrito-bison-launcha-libre.html","Burrito Bison Launcha Libre","Arcade","backpack-blue-sky/ceI5.png"],
+  ["candy-crush.html","Candy Crush","Puzzle","alien-planets/9tgY.png"],
+  ["capybara-clicker.html","Capybara Clicker","Sim","birds-nice3/3XU2.png"],
+  ["car-drawing.html","Car Drawing","Driving","keyboard-mouse-screen/Z9o1.png"],
+  ["car-king-arena.html","Car King Arena","Driving","moon-skies-galaxy/Iy5n.png"],
+  ["chaos-faction-2.html","Chaos Faction 2","Arcade","grass-and-football/RpcR.png"],
+  ["choppy-orc.html","Choppy Orc","Arcade","alien-planets/jZap.png"],
+  ["circloO-2.html","circloO 2","Puzzle","alien-planets/JHtQ.png"],
+  ["circloO.html","circloO","Puzzle","alien-planets/koMa.png"],
+  ["clash-of-vikings.html","Clash of Vikings","Action","alien-planets/ougE.png"],
+  ["cleanup-io.html","Cleanup.io","Arcade","moon-skies-stars/dMH2.png"],
+  ["cluster-rush.html","Cluster Rush","Arcade","tomato-for-potato/onEJ.png"],
+  ["cookie-clicker.htm","Cookie Clicker","Sim","earth-spaceship/HhCS.png"],
+  ["coreball.html","Coreball","Arcade","crown-snakes/6tww.png"],
+  ["crazy-cars.html","Crazy Cars","Driving","birds-nice3/PxTR.png"],
+  ["crazy-cattle-3D.html","Crazy Cattle 3D","Arcade","runninghiking2/k1Hf.png"],
+  ["crazy-crash-landing.html","Crazy Crash Landing","Driving","bananagenius/GREP.png"],
+  ["crazy-motorcycle.html","Crazy Motorcycle","Driving","moon-skies-galaxy/LAeE.png"],
+  ["crossy-road.htm","Crossy Road","Arcade","alien-planets/B2bG.png"],
+  ["cut-the-rope-2.html","Cut The Rope 2","Puzzle","telephone-water/MKxb.png"],
+  ["cut-the-rope-holiday-gift.html","Cut The Rope Holiday Gift","Puzzle","birds-ok9/ngvJ.png"],
+  ["cut-the-rope-time-travel.html","Cut The Rope Time Travel","Puzzle","umbrella-rain-snow/L6tk.png"],
+  ["cut-the-rope.html","Cut the Rope","Puzzle","build-create-energy/2jqW.png"],
+  ["dadish-2.html","Dadish 2","Arcade","earth-spaceship/Tj36.png"],
+  ["dadish-3.html","Dadish 3","Arcade","earth-spaceship/8d9a.png"],
+  ["dadish.html","Dadish","Arcade","earth-spaceship/IzTk.png"],
+  ["deadly-descent.html","Deadly Descent","Arcade","build-create-energy/1Kbp.png"],
+  ["death-chase.html","Death Chase","Arcade","bananagenius/v7iI.png"],
+  ["death-run-3D.html","Death Run 3D","Arcade","baseball-garden/F4m4.png"],
+  ["demolition-derby-crash-racing.html","Demolition Derby Crash Racing","Driving","rainwind-snow/QuoI.png"],
+  ["doodle-jump.html","Doodle Jump","Arcade","crown-snakes/bIqu.png"],
+  ["draw-climber.html","Draw Climber","Puzzle","crown-snakes/X1y7.png"],
+  ["dreadhead-parkour.htm","Dreadhead Parkour","Arcade","earth-spaceship/9il5.png"],
+  ["drift-boss.htm","Drift Boss","Driving","alien-planets/oHNu.png"],
+  ["drift-hunters-pro.html","Drift Hunters Pro","Driving","runninghiking2/0fnt.png"],
+  ["drive-mad.htm","Drive Mad","Driving","alien-planets/6lcK.png"],
+  ["duck-life-2.html","Duck Life 2","Sim","pepperpurple/zHf2.png"],
+  ["duck-life-3.html","Duck Life 3","Sim","kingsolarsystem/tH8F.png"],
+  ["duck-life-4.html","Duck Life 4","Sim","moon-skies-galaxy/F1WB.png"],
+  ["duck-life-5.html","Duck Life 5","Sim","saturn-solar-nice/WAqd.png"],
+  ["duck-life.html","Duck Life","Sim","baseball-garden/DJaX.png"],
+  ["ducklings-io.html","Ducklings.io","Arcade","pepper-green4/PivU.png"],
+  ["eagle-ride.html","Eagle Ride","Arcade","saturn-solar-nice/5Gwx.png"],
+  ["earn-to-die-2.html","Earn to Die 2","Arcade","tomato-for-potato/e6rZ.png"],
+  ["earn-to-die.html","Earn to Die","Arcade","birds-ok9/S6bV.png"],
+  ["eggy-car.html","Eggy Car","Arcade","earth-spaceship/ppgO.png"],
+  ["elastic-face.htm","Elastic Face","Arcade","crown-snakes/cGyK.png"],
+  ["escape-road-2.html","Escape Road 2","Driving","umbrella-rain-snow/YHgb.png"],
+  ["escape-road-3.html","Escape Road 3","Driving","cookies-donuts-ok/Tpuj.png"],
+  ["escape-road.html","Escape Road","Driving","superoceanwater/M4lp.png"],
+  ["escaping-the-prison.html","Escaping the Prison","Arcade","keyboard-mouse-screen/5iHm.png"],
+  ["eugenes-life.html","Eugene’s Life","Sim","superoceanlava/uPUo.png"],
+  ["evil-glitch.html","Evil Glitch","Arcade","crown-snakes/O2fu.png"],
+  ["fancy-pants-adventure-2.html","Fancy Pants Adventure 2","Arcade","moon-skies-stars/Rixm.png"],
+  ["fancy-pants-adventure.html","Fancy Pants Adventure","Arcade","sunny-apples/m2Tw.png"],
+  ["fireblob.html","Fireblob","Arcade","crown-snakes/OkUr.png"],
+  ["fireboy-and-watergirl-2.html","Fireboy and Watergirl 2","Puzzle","pepperpurple/c1Q4.png"],
+  ["fireboy-and-watergirl-3.html","Fireboy and Watergirl 3","Puzzle","pepperpurple/epzN.png"],
+  ["fireboy-and-watergirl-4.html","Fireboy and Watergirl 4","Puzzle","pepperpurple/L73i.png"],
+  ["fireboy-and-watergirl.html","Fireboy and Watergirl","Puzzle","sunny-apples/ftkz.png"],
+  ["flappy-bird.html","Flappy Bird","Arcade","crown-snakes/RnbM.png"],
+  ["fleeing-the-complex.html","Fleeing The Complex","Arcade","sea-creature-sponge/AJLo.png"],
+  ["flood-runner-2.html","Flood Runner 2","Arcade","sunny-apples/a3rN.png"],
+  ["flood-runner-3.html","Flood Runner 3","Arcade","camping-sunset/dy45.png"],
+  ["flood-runner-4.html","Flood Runner 4","Arcade","birds-nice3/EUnG.png"],
+  ["fnaf-2.html","FNAF 2","Horror","build-create-energy/LNT8.png"],
+  ["fnaf-3.html","FNAF 3","Horror","rock-stone-glass/Oi5c.png"],
+  ["fnaf-4.html","FNAF 4","Horror","phone-mice-tv/uNjI.png"],
+  ["fnaf-sister-location.html","FNAF Sister Location","Horror","runninghiking/15LV.png"],
+  ["fnaf.html","FNAF","Horror","mountain-skateboard/mJtw.png"],
+  ["football-bros.html","Football Bros","Sports","saturn-solar-nice/4zrA.png"],
+  ["football-legends.html","Football Legends","Sports","alien-planets/Gf9p.png"],
+  ["free-rider-3.html","Free Rider 3","Driving","baseball-garden2/rlC7.png"],
+  ["friday-night-funkin.html","Friday Night Funkin’","Arcade","smart-tomato-tree/Mb9m.png"],
+  ["fruit-ninja.html","Fruit Ninja","Action","baseball-garden/385R.png"],
+  ["funny-battle-2.html","Funny Battle 2","Action","tomato-for-rain/xwrc.png"],
+  ["funny-battle.html","Funny Battle","Action","pepper-green4/Xfwc.png"],
+  ["funny-mad-racing.html","Funny Mad Racing","Driving","nights-many-dark/wNrY.png"],
+  ["funny-shooter-2.html","Funny Shooter 2","Action","sea-creature-sponge2/cORR.png"],
+  ["geometry-dash-lite.html","Geometry Dash Lite","Arcade","trumpet-and-lights/SqjF.png"],
+  ["geometry-dash.html","Geometry Dash","Arcade","pepper-green4/Mlqz.png"],
+  ["geometry-vibes.html","Geometry Vibes","Arcade","rock-stone-glass/JZZE.png"],
+  ["get-on-top.html","Get on Top","Arcade","crown-snakes/JhsO.png"],
+  ["getaway-shootout.html","Getaway Shootout","Action","sunny-apples/jQ44.png"],
+  ["gladi-hoppers.html","Gladi Hoppers","Action","cookies-donuts-ok2/9fhl.png"],
+  ["google-baseball.html","Google Baseball","Sports","alien-planets/v9dP.png"],
+  ["google-dino.html","Google Dino","Arcade","crown-snakes/j3Ui.png"],
+  ["granny-2.html","Granny 2","Horror","lemonstudywork2/c5Ey.png"],
+  ["granny.html","Granny","Horror","nights-many-dark/ufj7.png"],
+  ["guess-their-answer.html","Guess Their Answer","Puzzle","saturn-solar-nice/tu9y.png"],
+  ["hanger-2.html","Hanger 2","Arcade","crown-snakes/l1u1.png"],
+  ["happy-wheels.html","Happy Wheels","Arcade","birds-ok9/PGIb.png"],
+  ["helix-jump.html","Helix Jump","Arcade","camping-sunset/oYHT.png"],
+  ["highway-traffic.html","Highway Traffic","Driving","backpack-blue-sky/XV5S.png"],
+  ["hill-climb-racing-lite.html","Hill Climb Racing Lite","Driving","sunny-apples/5xhR.png"],
+  ["hole-io.html","Hole.io","Arcade","light-bulb-socks/Iz5d.png"],
+  ["house-of-hazards.html","House of Hazards","Arcade","potato-spaceship/d9VH.png"],
+  ["hover-racer-drive.html","Hover Racer Drive","Driving","grass-and-football/IM7E.png"],
+  ["ice-dodo.html","Ice Dodo","Arcade","birds-nice3/6PXU.png"],
+  ["idle-breakout.html","Idle Breakout","Sim","crown-snakes/pltq.png"],
+  ["idle-dice.html","Idle Dice","Sim","pepperpurple/fC8o.png"],
+  ["Indev.html","Minecraft Indev","Sim","crown-snakes/EiWP.png"],
+  ["infiltrating-the-airship.html","Infiltrating The Airship","Arcade","cookies-donuts-ok/vgqZ.png"],
+  ["iron-snout.html","Iron Snout","Action","earth-spaceship/1u3m.png"],
+  ["jacksmith.html","Jacksmith","Sim","tomato-for-rain/8hvC.png"],
+  ["jetpack-joyride.html","Jetpack Joyride","Arcade","phone-mice-tv/iFPU.png"],
+  ["johnny-trigger.html","Johnny Trigger","Action","crown-snakes/CdFg.png"],
+  ["jumping-shell.html","Jumping Shell","Puzzle","alien-planets/lzP5.png"],
+  ["karate-bros.html","Karate Bros","Sports","sunny-apples/o6w9.png"],
+  ["kart-bros.html","Kart Bros","Driving","umbrella-rain-snow/5CZn.png"],
+  ["kittytoy.html","Kittytoy","Sim","pepperpurple/SY3Q.png"],
+  ["learn-to-fly-2.html","Learn to Fly 2","Arcade","saturn-solar-nice/lTQ4.png"],
+  ["learn-to-fly-3.html","Learn to Fly 3","Arcade","rainwind-snow/WkMf.png"],
+  ["learn-to-fly-idle.html","Learn to Fly Idle","Sim","camping-sunset/EgPo.png"],
+  ["learn-to-fly.html","Learn to Fly","Arcade","baseball-garden2/buMS.png"],
+  ["level-devil.html","Level Devil","Arcade","alien-planets/omPC.png"],
+  ["little-alchemy-2.html","Little Alchemy 2","Puzzle","telephone-water/TwvM.png"],
+  ["madalin-stunt-cars-2.html","Madalin Stunt Cars 2","Driving","runninghiking/htsa.png"],
+  ["madness-project-nexus.html","Madness Project Nexus","Action","rock-stone-glass2/3AkQ.png"],
+  ["melon-playground.html","Melon Playground","Sim","mountain-skateboard/9noD.png"],
+  ["merge-round-racers.html","Merge Round Racers","Driving","alien-planets/8M1U.png"],
+  ["minesweeper.html","Minesweeper","Puzzle","crown-snakes/OLUa.png"],
+  ["monkey-mart.htm","Monkey Mart","Sim","birds-ok9/uCGK.png"],
+  ["monster-tracks.html","Monster Tracks","Driving","alien-planets/ecl2.png"],
+  ["motherload.html","Motherload","Arcade","birds-ok9/5Phy.png"],
+  ["moto-x3m-2.html","Moto X3M 2","Driving","earth-spaceship/xPGM.png"],
+  ["moto-x3m-3.html","Moto X3M 3","Driving","baseball-garden2/p2WB.png"],
+  ["moto-x3m-pool-party.html","Moto X3M Pool Party","Driving","earth-spaceship/XjCw.png"],
+  ["moto-x3m-spooky-land.html","Moto X3M Spooky Land","Driving","earth-spaceship/dxVg.png"],
+  ["moto-x3m-winter.html","Moto X3M Winter","Driving","baseball-garden/rFqJ.png"],
+  ["moto-x3m.htm","Moto X3M","Driving","baseball-garden/LXoU.png"],
+  ["murder.html","Murder","Arcade","moon-skies-galaxy/TbOj.png"],
+  ["noob-miner.html","Noob Miner","Arcade","alien-planets/FphU.png"],
+  ["openTTD.html","OpenTTD","Sim","recycle-snow/ljJP.png"],
+  ["opposite-day.html","Opposite Day","Arcade","crown-snakes/XPfz.png"],
+  ["ovo-2.html","OvO 2","Arcade","crown-snakes/d3Z6.png"],
+  ["ovo-3-dimensions.html","OvO 3 Dimensions","Arcade","superoceanwater/R6TH.png"],
+  ["ovo.html","OvO","Arcade","alien-planets/G65R.png"],
+  ["pac-man.html","Pac-Man","Arcade","crown-snakes/bjrZ.png"],
+  ["papas-bakeria.html","Papa's Bakeria","Sim","lemon-building/IEXA.png"],
+  ["papas-burgeria.html","Papa's Burgeria","Sim","camping-sunset/u5Re.png"],
+  ["papas-cheeseria.html","Papa's Cheeseria","Sim","light-bulb-socks/CFgC.png"],
+  ["papas-cupcakeria.html","Papa's Cupcakeria","Sim","moon-skies-stars/ec2v.png"],
+  ["papas-donuteria.html","Papa's Donuteria","Sim","light-bulb-socks2/Gsqp.png"],
+  ["papas-freezeria.html","Papa's Freezeria","Sim","kingsolarsystem/tFdO.png"],
+  ["papas-hot-doggeria.html","Papa's Hot Doggeria","Sim","moon-skies-galaxy/3h1f.png"],
+  ["papas-pancakeria.html","Papa's Pancakeria","Sim","kingsolarsystem/K7SA.png"],
+  ["papas-pastaria.html","Papa's Pastaria","Sim","mountain-skateboard/uNWq.png"],
+  ["papas-pizzeria.html","Papa's Pizzeria","Sim","pepper-green4/4IG7.png"],
+  ["papas-scooperia.html","Papa's Scooperia","Sim","umbrella-rain-wind/uZ8o.png"],
+  ["papas-sushiria.html","Papa's Sushiria","Sim","rock-stone-glass2/w0kT.png"],
+  ["papas-taco-mia.html","Papa's Taco Mia","Sim","birds-nice3/2wz6.png"],
+  ["papas-wingeria.html","Papa's Wingeria","Sim","potato-spaceship/owPG.png"],
+  ["paper-io-2.htm","Paper.io 2","Arcade","crown-snakes/Bfro.png"],
+  ["parking-fury-2.html","Parking Fury 2","Arcade","baseball-garden2/GZQZ.png"],
+  ["parking-fury-3.html","Parking Fury 3","Arcade","baseball-garden/fTzE.png"],
+  ["parking-fury.html","Parking Fury","Arcade","earth-spaceship/M1hH.png"],
+  ["picos-school.html","Pico's School","Arcade","sunny-apples/HWnQ.png"],
+  ["ping-pong-chaos.html","Ping Pong Chaos","Sports","camping-sunset/DS4E.png"],
+  ["pixel-speedrun.html","Pixel Speedrun","Arcade","crown-snakes/SHn3.png"],
+  ["plants-vs-zombies.html","Plants vs. Zombies","Action","phone-mice-tv/NbA9.png"],
+  ["plonky.html","Plonky","Arcade","earth-spaceship/b61k.png"],
+  ["polytrack.html","PolyTrack","Driving","pepper-green4/DE9F.png"],
+  ["poor-bunny.html","Poor Bunny","Arcade","earth-spaceship/xaID.png"],
+  ["pou.html","Pou","Sim","camping-sunset/X8R2.png"],
+  ["ragdoll-archers.htm","Ragdoll Archers","Action","pepper-green4/kWNk.png"],
+  ["ragdoll-hit.html","Ragdoll Hit","Action","keyboard-mouse-screen/EWWn.png"],
+  ["ragdoll-soccer.html","Ragdoll Soccer","Sports","light-bulb-socks2/gWkN.png"],
+  ["red-ball-4-vol-1.html","Red Ball 4 Vol. 1","Arcade","moon-skies-stars/GRUz.png"],
+  ["red-ball-4-vol-2.html","Red Ball 4 Vol. 2","Arcade","tomato-for-rain/hBn6.png"],
+  ["red-ball-4-vol-3.html","Red Ball 4 Vol. 3","Arcade","saturn-solar-nice/bch3.png"],
+  ["retro-bowl-college.html","Retro Bowl College","Sports","baseball-garden/aInO.png"],
+  ["retro-bowl.html","Retro Bowl","Sports","baseball-garden2/Yy0M.png"],
+  ["retro-highway.html","Retro Highway","Driving","alien-planets/qFsj.png"],
+  ["retro-ping-pong.html","Retro Ping Pong","Sports","crown-snakes/D164.png"],
+  ["riddle-school-2.html","Riddle School 2","Puzzle","baseball-garden/yJdQ.png"],
+  ["riddle-school-3.html","Riddle School 3","Puzzle","tomato-for-potato/43bI.png"],
+  ["riddle-school-4.html","Riddle School 4","Puzzle","kingsolarsystem/vRLt.png"],
+  ["riddle-school-5.html","Riddle School 5","Puzzle","lemon-building/Z6Xd.png"],
+  ["riddle-school.html","Riddle School","Puzzle","baseball-garden2/naCJ.png"],
+  ["riddle-transfer-2.html","Riddle Transfer 2","Puzzle","rainwind-snow/q1re.png"],
+  ["riddle-transfer.html","Riddle Transfer","Puzzle","rock-stone-glass2/ddCf.png"],
+  ["rocket-soccer-derby.html","Rocket Soccer Derby","Sports","superoceanlava/A6JU.png"],
+  ["rooftop-run.html","Rooftop Run","Arcade","rainwind-snow/3zaw.png"],
+  ["rooftop-snipers-2.html","Rooftop Snipers 2","Action","birds-nice3/i5c6.png"],
+  ["rooftop-snipers.htm","Rooftop Snipers","Action","kingsolarsystem/ZZNJ.png"],
+  ["run-2.html","Run 2","Arcade","baseball-garden2/LnUI.png"],
+  ["run-3.html","Run 3","Arcade","potato-spaceship/JvYe.png"],
+  ["run.html","Run","Arcade","sunny-apples/kIKt.png"],
+  ["sand-game.html","Sand Game","Sim","crown-snakes/xe3U.png"],
+  ["sandbox-city.html","Sandbox City","Sim","lemonstudywork/sUCT.png"],
+  ["short-life.html","Short Life","Sim","grass-and-football/9fjo.png"],
+  ["six-cats-under.html","Six Cats Under","Puzzle","mountain-skateboard/c4IT.png"],
+  ["slope-2-player.html","Slope 2 Player","Arcade","pepper-green4/8DH4.png"],
+  ["slope-3.html","Slope 3","Arcade","superoceanwater/Jsgx.png"],
+  ["slope.html","Slope","Arcade","tomato-for-rain/MJ7v.png"],
+  ["slow-roads.html","Slow Roads","Driving","potato-spaceship/PucL.png"],
+  ["sm-63.html","Super Mario 63","Arcade","rock-stone-glass2/F7Y0.png"],
+  ["sm-64.html","Super Mario 64","Arcade","baseball-garden/kFMn.png"],
+  ["snail-bob-2.html","Snail Bob 2","Puzzle","kingsolarsystem/EEYC.png"],
+  ["snail-bob-3.html","Snail Bob 3","Puzzle","potato-spaceship/QJV4.png"],
+  ["snail-bob-4.html","Snail Bob 4","Puzzle","tomato-for-rain/XZWI.png"],
+  ["snail-bob-5.html","Snail Bob 5","Puzzle","phone-mice-tv/LLe5.png"],
+  ["snail-bob-6.html","Snail Bob 6","Puzzle","keyboard-mouse-screen/cHnx.png"],
+  ["snail-bob-7.html","Snail Bob 7","Puzzle","moon-skies-galaxy/n7wj.png"],
+  ["snail-bob-8.html","Snail Bob 8","Puzzle","light-bulb-socks2/6XL8.png"],
+  ["snail-bob.html","Snail Bob","Puzzle","birds-ok9/1Pu7.png"],
+  ["snow-rider.htm","Snow Rider","Driving","keyboard-mouse-screen/uo2o.png"],
+  ["snow-road.htm","Snow Road","Driving","light-bulb-socks/3G4F.png"],
+  ["snowball-io.html","Snowball.io","Arcade","light-bulb-socks2/mvEO.png"],
+  ["soccer-bros.html","Soccer Bros","Sports","pepperpurple/iRLB.png"],
+  ["soccer-random.htm","Soccer Random","Sports","crown-snakes/1hPx.png"],
+  ["space-is-key-2.html","Space Is Key 2","Arcade","pepperpurple/sJpn.png"],
+  ["space-is-key.html","Space Is Key","Arcade","baseball-garden/1IGu.png"],
+  ["space-waves.html","Space Waves","Arcade","kingsolarsystem/vgty.png"],
+  ["spacebar-clicker.html","Spacebar Clicker","Sim","crown-snakes/EXCK.png"],
+  ["speed-stars.html","Speed Stars","Sports","phone-mice-tv/0UdT.png"],
+  ["sprunki.html","Sprunki","Arcade","potato-spaceship/MGdi.png"],
+  ["stack.html","Stack","Arcade","crown-snakes/ro1p.png"],
+  ["stacktris.html","Stacktris","Puzzle","crown-snakes/CpvQ.png"],
+  ["state-io.html","State.io","Arcade","alien-planets/j69j.png"],
+  ["stealing-the-diamond.html","Stealing The Diamond","Arcade","lemon-building/z91V.png"],
+  ["stick-archers-battle.html","Stick Archers Battle","Action","alien-planets/PBM3.png"],
+  ["stick-fighter.html","Stick Fighter","Action","earth-spaceship/ZLkf.png"],
+  ["stick-merge.html","Stick Merge","Puzzle","baseball-garden/ufku.png"],
+  ["stickman-hook.html","Stickman Hook","Arcade","alien-planets/sqGn.png"],
+  ["subway-surfers-beijing.html","Subway Surfers Beijing","Arcade","superoceanwater/YehW.png"],
+  ["subway-surfers-havana.html","Subway Surfers Havana","Arcade","umbrella-rain-wind/T3Sz.png"],
+  ["subway-surfers-san-francisco.html","Subway Surfers San Francisco","Arcade","umbrella-rain-wind/0Dh4.png"],
+  ["super-bike-the-champion.html","Super Bike the Champion","Driving","sea-creature-sponge/IF7X.png"],
+  ["super-liquid-soccer.html","Super Liquid Soccer","Sports","saturn-solar-nice/TmeW.png"],
+  ["super-star-car.html","Super Star Car","Arcade","trumpet-and-lights/T6Jy.png"],
+  ["superhot.html","Superhot","Action","build-create-energy/jsBq.png"],
+  ["table-tennis-world-tour.html","Table Tennis World Tour","Sports","alien-planets/Rm8s.png"],
+  ["tag.html","Tag","Arcade","alien-planets/iJZV.png"],
+  ["tanuki-sunset.html","Tanuki Sunset","Arcade","superoceanlava/g9Ni.png"],
+  ["tap-road.html","Tap Road","Driving","cookies-donuts-ok2/LTkJ.png"],
+  ["temple-of-boom.html","Temple of Boom","Action","alien-planets/kYQO.png"],
+  ["temple-run-2.htm","Temple Run 2","Arcade","kingsolarsystem/RUSQ.png"],
+  ["territorial-io.html","Territorial.io","Action","crown-snakes/mCQ1.png"],
+  ["tetrominoes.html","Tetrominoes","Puzzle","crown-snakes/6oY4.png"],
+  ["the-impossible-quiz-2.html","The Impossible Quiz 2","Puzzle","keyboard-mouse-screen/3VlV.png"],
+  ["the-impossible-quiz.html","The Impossible Quiz","Puzzle","potato-spaceship/kpcJ.png"],
+  ["there-is-no-g.html","There Is No Game","Puzzle","earth-spaceship/hEbO.png"],
+  ["they-are-coming.html","They Are Coming","Action","telephone-water/zyAj.png"],
+  ["this-is-the-only-level-too.html","This Is the Only Level Too","Puzzle","sunny-apples/x8RZ.png"],
+  ["this-is-the-only-level.html","This Is the Only Level","Puzzle","baseball-garden/nLnP.png"],
+  ["time-shooter-2.html","Time Shooter 2","Action","birds-nice3/8r2o.png"],
+  ["time-shooter-3.htm","Time Shooter 3","Action","camping-sunset/tOKn.png"],
+  ["tiny-fishing.html","Tiny Fishing","Sim","crown-snakes/vE0B.png"],
+  ["tomb-of-the-mask.htm","Tomb of the Mask","Arcade","lemon-building/DAVX.png"],
+  ["trap-the-cat.html","Trap the Cat","Puzzle","crown-snakes/KBu9.png"],
+  ["trivia-crack.html","Trivia Crack","Puzzle","alien-planets/meF4.png"],
+  ["tube-jumpers.html","Tube Jumpers","Arcade","pepper-green4/RX1C.png"],
+  ["tunnel-rush.html","Tunnel Rush","Arcade","tomato-for-potato/xeby.png"],
+  ["unicycle-hero.html","Unicycle Hero","Sports","alien-planets/oJRu.png"],
+  ["vex-4.html","Vex 4","Arcade","saturn-solar-nice/3yQR.png"],
+  ["vex-5.html","Vex 5","Arcade","tomato-for-rain/QRAJ.png"],
+  ["vex-6.htm","Vex 6","Arcade","pepper-green4/TE1w.png"],
+  ["vex-7.htm","Vex 7","Arcade","tomato-for-rain/T6bg.png"],
+  ["vex-8.htm","Vex 8","Arcade","tomato-for-potato/eLAP.png"],
+  ["vex-x3m-2.html","Vex X3M 2","Arcade","birds-nice3/RpKl.png"],
+  ["vex-x3m.html","Vex X3M","Arcade","pepper-green4/9BvI.png"],
+  ["volley-random.html","Volley Random","Sports","crown-snakes/5m19.png"],
+  ["war-the-knights.html","War the Knights","Action","umbrella-rain-snow/cP37.png"],
+  ["we-become-what-we-behold.html","We Become What We Behold","Arcade","baseball-garden2/Ic2c.png"],
+  ["wheelie-bike.html","Wheelie Bike","Driving","crown-snakes/V9qq.png"],
+  ["wheely-2.html","Wheely 2","Puzzle","moon-skies-galaxy/vfDJ.png"],
+  ["wheely-3.html","Wheely 3","Puzzle","keyboard-mouse-screen/6dz3.png"],
+  ["wheely-4.html","Wheely 4","Puzzle","grass-and-football/KkRj.png"],
+  ["wheely-5.html","Wheely 5","Puzzle","grass-and-football/CqtC.png"],
+  ["wheely-6.html","Wheely 6","Puzzle","light-bulb-socks2/yLoK.png"],
+  ["wheely-7.html","Wheely 7","Puzzle","rock-stone-glass/5WXf.png"],
+  ["wheely-8.html","Wheely 8","Puzzle","tomato-for-potato/aVul.png"],
+  ["wheely.html","Wheely","Puzzle","birds-nice3/2kXu.png"],
+  ["wordle-unlimited.html","Wordle Unlimited","Puzzle","crown-snakes/sKjJ.png"],
+  ["worlds-hardest-game-2.html","World's Hardest Game 2","Arcade","pepperpurple/Xuab.png"],
+  ["worlds-hardest-game-3.html","World's Hardest Game 3","Arcade","sunny-apples/WCuf.png"],
+  ["worlds-hardest-game.html","World's Hardest Game","Arcade","baseball-garden2/m5vB.png"],
+  ["wrestle-bros.html","Wrestle Bros","Sports","pepperpurple/1S8S.png"],
+  ["yohoho-io.html","YoHoHo.io","Arcade","baseball-garden/syJm.png"],
+  ["zombie-rush.html","Zombie Rush","Action","alien-planets/v9Iw.png"],
+  ["zrist.html","Zrist","Arcade","crown-snakes/PD0o.png"]
+];
+const $ = selector => document.querySelector(selector);
+const paths={
+  Games:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  Favorites:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',
+  Recent:'M3 11A9 9 0 1 1 5 18M3 5v6h6M12 7v6l4 2',
+  Search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6',
+  Shuffle:'M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',
+  Back:'M20 12H4m7-7-7 7 7 7', Full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
+  Arcade:'M4 20h16v-4H4zM12 16V9m3-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 14h1',
+  Sports:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2v20M5 5q8 7 0 14M19 5q-8 7 0 14',
+  Driving:'M2 18v-6l3-7h14l3 7v6H2zm1-7h18M5 15h2m10 0h2M5 18v2m14-2v2',
+  Puzzle:'M4 4h6a2.5 2.5 0 1 1 5 0h5v6a2.5 2.5 0 1 0 0 5v5h-5a2.5 2.5 0 1 0-5 0H4v-5a2.5 2.5 0 1 1 0-5z',
+  Action:'M14 1 3 14h8l-1 9 11-13h-9z',
+  Horror:'M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 9v3m6-3v3',
+  Sim:'M12 2 2 7v10l10 5 10-5V7L12 2M2 7l10 5 10-5m-10 5v10'
+};
+const icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>';
+for (const [id,key] of Object.entries({magnify:'Search',shuffle:'Shuffle',back:'Back',reset:'Recent',full:'Full'}))
+  $('#'+id).insertAdjacentHTML('afterbegin',icon(key));
+
+// Paint a small pixel landscape at the banner's actual aspect ratio.
+function landscape(){
+  const c=$('canvas'), ctx=c.getContext('2d');
+  const W=c.width=Math.round(c.clientWidth*88/c.clientHeight), H=c.height=88;
+  let seed=78;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  function box(x,y,w,h,color){
+    ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h));
+  }
+  const sky=ctx.createLinearGradient(0,0,0,65);
+  ['#49328d','#9856ad','#f18298','#ffc381'].forEach((color,i)=>sky.addColorStop(i/3,color));
+  box(0,0,W,H,sky);
+  for(let i=0;i<W*.17;i++)box(rand()*W,rand()*32,1,1,'#ffebbd');
+  const sun=Math.round(W*.61);
+  for(let i=-16;i<=16;i++){
+    const dx=Math.round(Math.sqrt(260-i*i));
+    if(i<4||i%4)box(sun-dx,34+i,dx*2,1,i>3?'#ffd590':'#fff2af');
+  }
+  for(let i=0;i<W/20;i++){
+    const x=rand()*W,y=10+rand()*33;
+    for(let j=0;j<4;j++)box(x+rand()*19,y+j*1.5,rand()*22+4,2,'#ffc0b65c');
+  }
+  for(let layer=0;layer<3;layer++){
+    let h=0;
+    for(let x=0;x<W;x++){
+      h=h*.90+rand()*2-1;
+      const y=42+layer*8+6*Math.sin(x*.054+layer*3)+3*Math.cos(x*.16)+h;
+      box(x,y,1,50,['#aa5795','#734596','#49317a'][layer]);
+    }
+  }
+  box(0,65,W,24,'#7559aa');
+  for(let i=0;i<W;i++)box(rand()*W,65+rand()*22,rand()*10,1,'#ad7eca');
+  for(let i=0;i<80;i++)box(sun+(rand()-.5)*42,65+rand()*23,rand()*11,1,'#ffaf96');
+  const X=Math.round(W*(W<240?.82:.80));
+  function pine(x,y,h,color){
+    box(x-1,y-h,2,h,color);
+    for(let i=1;i<=3;i++){
+      for(let z=0;z<h*.32;z++){
+        const r=Math.floor((z+i)*.55);
+        box(x-r,y-h+(i-1)*h*.23+z,2*r+1,1,color);
+      }
+    }
+  }
+  for(let x=X-58;x<W;x++){
+    const y=61+Math.max(0,X-x-19)*.58+2*Math.sin(x*.16);
+    box(x,y,1,36,'#241f51');
+    if(rand()<.16)pine(x,y+2,7+rand()*14,'#34245f');
+  }
+  function tower(x,y,w,h){
+    box(x-w,y,2*w,h,'#453372');box(x-w,y,w, h,'#835383');
+    box(x-w,y,w*2,2,'#2b2051');
+    for(let i=0;i<w+3;i++){
+      box(x-i,y-(w+2-i)*2,2*i+1,2,'#302054');
+      box(x-i,y-(w+2-i)*2,i,2,'#e4546b');
+    }
+    for(let i=4;i<h-2;i+=7)for(let j=-w+2;j<w;j+=4)box(x+j,y+i,2,3,'#ffda89');
+  }
+  box(X,6,1,23,'#372051');box(X+1,6,9,4,'#ff7977');box(X+6,8,7,4,'#ff7977');
+  tower(X,30,7,33);tower(X-10,43,5,21);tower(X+11,38,5,26);
+  tower(X+1,52,9,14);box(X-1,58,5,9,'#312049');
+  for(let i=0;i<30;i++){
+    const x=X+(rand()-.5)*80;
+    if(Math.abs(x-X)>13)pine(x,73,10+rand()*18,'#221943');
+  }
+  for(let x=0;x<W;x++){
+    const y=91-30*Math.pow(Math.abs(x/W-.52)*2,3)+Math.sin(x*.08)*3;
+    box(x,y,1,50,'#17152f');
+    if(rand()<.09)pine(x,y+3,10+rand()*21,'#17152f');
+  }
+}
+new ResizeObserver(landscape).observe($('.hero'));
+const search=$('input'), grid=$('#grid'), sort=$('select'), player=$('dialog');
+const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+function read(name,fallback){
+  try{return JSON.parse(localStorage.getItem('mv:'+name))??fallback}catch{return fallback}
+}
+function save(name,value){
+  try{localStorage.setItem('mv:'+name,JSON.stringify(value))}catch{}
+}
+const favorites=new Set(read('favorites',[]));
+let recent=read('recent',[]), view='Games', filter='All', shown=[];
+const featured=['Retro Bowl','Slope','Basketball Stars','Drive Mad','Geometry Dash','Subway Surfers San Francisco','PolyTrack','Cookie Clicker','FNAF','Minecraft 1.8','Football Bros','OvO','2048','Crossy Road','Snow Rider','Run 3','Monkey Mart','Blocky Snakes','Basket Random','Paper.io 2','Moto X3M'];
+const rank=title=>{const i=featured.indexOf(title);return i<0?Infinity:i};
+const alpha=(a,b)=>a[1].localeCompare(b[1],'en',{numeric:true});
+const colors=['#34809e','#be534a','#5861be','#a94780','#418564','#9369c2','#b27542','#3f8495'];
+function choices(element,labels,onchange){
+  for(const label of labels){
+    const button=document.createElement('button');
+    button.dataset.value=label;
+    if(element.matches('nav'))button.innerHTML=icon(label);
+    button.append(label);
+    button.onclick=()=>{onchange(label);render()};
+    element.append(button);
+  }
+}
+choices($('nav'),['Games','Favorites','Recent'],label=>{view=label;filter='All';search.value='';sort.selectedIndex=0});
+choices($('.tags'),['All','Arcade','Sports','Driving','Puzzle','Action','Sim','Horror'],label=>filter=label);
+const tiles=new Map(), covers=new Map();
+for(const game of catalog){
+  const [file,title,category]=game;
+  const article=document.createElement('article');
+  article.innerHTML='<button class="tile"><span class="art">'+icon(category)+'</span><span class="title"></span></button><button class="fav">'+icon('Favorites')+'</button>';
+  article.querySelector('.title').textContent=title;
+  article.style.setProperty('--tint',colors[(tiles.size*5+title.length)%colors.length]);
+  article.querySelector('.tile').onclick=()=>launch(game);
+  const heart=article.querySelector('.fav');
+  function update(){
+    heart.setAttribute('aria-pressed',favorites.has(file));
+    heart.setAttribute('aria-label','Favorite '+title);
+  }
+  update();
+  heart.onclick=()=>{
+    if(favorites.has(file))favorites.delete(file);else favorites.add(file);
+    save('favorites',[...favorites]);update();
+    if(view==='Favorites')render();
+  };
+  tiles.set(file,article);
+}
+function render(){
+  const q=key(search.value);
+  shown=catalog.filter(([file,title,category])=>
+    (view==='Games'||(view==='Favorites'?favorites.has(file):recent.includes(file)))&&
+    (filter==='All'||filter===category)&&(key(title).includes(q)||key(file.split('.htm')[0]).includes(q)));
+  sort.options[0].textContent=view==='Recent'?'Latest':'Featured';
+  shown.sort((a,b)=>sort.selectedIndex===1?alpha(a,b):sort.selectedIndex===2?alpha(b,a):
+    view==='Recent'?recent.indexOf(a[0])-recent.indexOf(b[0]):rank(a[1])-rank(b[1])||alpha(a,b));
+  for(const button of document.querySelectorAll('[data-value]'))
+    button.setAttribute('aria-pressed',[view,filter].includes(button.dataset.value));
+  $('#heading').textContent=view==='Games'?(filter==='All'?'All games':filter):view;
+  $('#count').textContent=shown.length;
+  $('#empty').hidden=!!shown.length;
+  $('#empty p').textContent=q||filter!=='All'?'No matching games.':view==='Recent'?'Games you open will appear here.':'Tap the heart on a game to save it here.';
+  grid.replaceChildren(...shown.map(g=>tiles.get(g[0])));
+}
+search.oninput=sort.onchange=render;
+$('#empty button').onclick=()=>$('nav button').click();
+$('#shuffle').onclick=()=>{const pool=shown.length?shown:catalog;launch(pool[Math.floor(Math.random()*pool.length)])};
+render();
+
+// The source collection ships ZIPs, some with a leading image. Read just the
+// requested entry, accounting for both relative and absolute ZIP offsets.
+function unzip(buffer){
+  const data=new DataView(buffer), decoder=new TextDecoder();
+  const u16=i=>data.getUint16(i,true), u32=i=>data.getUint32(i,true);
+  let end=data.byteLength-22;
+  while(end>=Math.max(0,data.byteLength-65557)&&u32(end)!==0x06054b50)end--;
+  if(end<0||u32(end)!==0x06054b50)throw Error('Invalid archive');
+  let offset=end-u32(end+12);
+  const prefix=offset-u32(end+16), entries=new Map();
+  for(let i=0;i<u16(end+10);i++){
+    if(u32(offset)!==0x02014b50)throw Error('Invalid directory');
+    const method=u16(offset+10), length=u32(offset+20), size=u32(offset+24);
+    const nameLength=u16(offset+28), start=prefix+u32(offset+42);
+    const path=decoder.decode(new Uint8Array(buffer,offset+46,nameLength));
+    const name=path.split('/').pop();
+    if(name&&!path.startsWith('__MACOSX/')) entries.set(name,async()=>{
+      if(u32(start)!==0x04034b50||size>400*1024*1024)throw Error('Invalid file');
+      const at=start+30+u16(start+26)+u16(start+28);
+      const blob=new Blob([new Uint8Array(buffer,at,length)]);
+      if(method===0)return blob;
+      if(method!==8)throw Error('Unsupported compression');
+      const result=await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      if(result.size!==size)throw Error('Incomplete file');
+      return result;
+    });
+    offset+=46+nameLength+u16(offset+30)+u16(offset+32);
+  }
+  return entries;
+}
+async function archive(path,signal){
+  for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+    signal.throwIfAborted();
+    const request=new AbortController();
+    const abort=()=>request.abort();
+    signal.addEventListener('abort',abort,{once:true});
+    const timeout=setTimeout(abort,60000);
+    try{
+      const r=await fetch(base+path,{signal:request.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if(r.ok)return unzip(await r.arrayBuffer());
+    }catch(e){if(signal.aborted)throw e}
+    finally{clearTimeout(timeout);signal.removeEventListener('abort',abort)}
+  }
+  throw Error('Download unavailable');
+}
+async function loadCovers(){
+  const zip=await archive('detailed-art/coversv5.zip',new AbortController().signal);
+  for(const [name,get] of zip)if(/\.(jpg|jpeg|webp|png|gif|avif)$/i.test(name))
+    covers.set(name.replace(/\.[^.]+$/,'').toLowerCase(),get);
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      observer.unobserve(target);
+      const get=covers.get(target.dataset.cover);
+      if(!get)continue;
+      get().then(blob=>{
+        const image=new Image();
+        image.alt='';image.decoding='async';
+        image.onload=()=>target.append(image);
+        image.onerror=()=>URL.revokeObjectURL(image.src);
+        image.src=URL.createObjectURL(blob);
+      }).catch(()=>{});
+    }
+  },{rootMargin:'500px'});
+  for(const [file,tile] of tiles){
+    const art=tile.querySelector('.art');
+    art.dataset.cover=file.replace(/\.html?$/i,'').toLowerCase();
+    observer.observe(art);
+  }
+}
+loadCovers().catch(()=>{}); // Local category artwork stays visible if covers are offline.
+
+// Sandboxed frames have no origin storage. Provide a separate save per game
+// without giving a downloaded game access to the launcher or other titles.
+function gameStorage(initial){
+  function storage(values,persist){
+    const data=Object.assign(Object.create(null),values);
+    function changed(){if(persist)parent.postMessage({type:'mv-save',value:JSON.stringify(data)},'*')}
+    const methods={
+      getItem(k){return data[k]??null},setItem(k,v){data[k]=String(v);changed()},
+      removeItem(k){delete data[k];changed()},clear(){for(const k of Object.keys(data))delete data[k];changed()},
+      key(i){return Object.keys(data)[i]??null}
+    };
+    return new Proxy(data,{
+      get(t,k){return k==='length'?Object.keys(t).length:Object.hasOwn(methods,k)?methods[k]:t[k]},
+      set(t,k,v){methods.setItem(k,v);return true},
+      deleteProperty(t,k){methods.removeItem(k);return true}
+    });
+  }
+  Object.defineProperty(window,'localStorage',{value:storage(initial,true)});
+  Object.defineProperty(window,'sessionStorage',{value:storage({},false)});
+}
+let active, request, frame, source;
+window.addEventListener('message',event=>{
+  if(!frame||event.source!==frame.contentWindow||event.data?.type!=='mv-save')return;
+  const raw=event.data.value;
+  if(typeof raw!=='string'||raw.length>2000000)return;
+  try{const obj=JSON.parse(raw);if(obj&&typeof obj==='object')save('game:'+active[0],obj)}catch{}
+});
+function mount(){
+  frame?.remove();
+  frame=document.createElement('iframe');
+  frame.title=active[1];
+  frame.setAttribute('sandbox','allow-scripts allow-pointer-lock allow-orientation-lock');
+  frame.allow='fullscreen; autoplay; gamepad';
+  frame.referrerPolicy='no-referrer';
+  const data=JSON.stringify(read('game:'+active[0],{})).replaceAll('<','\\u003c');
+  const shim='<script>('+gameStorage.toString()+')('+data+')<\/script>';
+  const head=source.match(/<head(?:\s[^>]*)?>/i);
+  const at=head?head.index+head[0].length:(source.match(/^\s*<!doctype[^>]*>/i)?.[0].length||0);
+  frame.srcdoc=source.slice(0,at)+shim+source.slice(at);
+  $('#status').hidden=true;
+  $('#stage').append(frame);
+  frame.focus();
+}
+async function launch(game){
+  request?.abort();
+  const controller=request=new AbortController();
+  active=game;
+  const [file,title,,path]=game;
+  $('#playing').textContent=title;
+  $('#status').hidden=false;
+  $('#spin').hidden=false;
+  $('#retry').hidden=true;
+  $('#reset').disabled=true;
+  $('#status p').textContent='Loading '+title+'…';
+  if(!player.open)player.showModal();
+  try{
+    const zip=await archive(path,controller.signal);
+    const entry=zip.get(file)||[...zip].find(([k])=>k.toLowerCase()===file.toLowerCase())?.[1];
+    if(!entry)throw Error('Game missing');
+    const html=await (await entry()).text();
+    if(controller.signal.aborted)return;
+    source=html;
+    mount();
+    $('#reset').disabled=false;
+    recent=[file,...recent.filter(name=>name!==file)].slice(0,40);
+    save('recent',recent);
+  }catch(e){
+    if(controller.signal.aborted)return;
+    $('#spin').hidden=true;
+    $('#retry').hidden=false;
+    $('#status p').textContent='Couldn’t load '+title+'. Check your connection or try again later. The game host may be unavailable.';
+  }
+}
+$('#retry').onclick=()=>launch(active);
+$('#back').onclick=()=>player.close();
+$('#reset').onclick=mount;
+if(!document.fullscreenEnabled)$('#full').hidden=true;
+$('#full').onclick=async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await $('#stage').requestFullscreen();
+  }catch{}
+  frame?.focus();
+};
+player.onclose=()=>{
+  request?.abort();
+  frame?.remove();
+  frame=source=active=null;
+  if(view==='Recent')render();
+};
+</script>
+</body>
+</html>
